@@ -1739,32 +1739,17 @@ class LLMEngine:
                 # in the last iteration will have seq_group.is_prefill() = False
                 # with group_was_prefill = True
                 if group_was_prefill:
-                    # Number of prompt tokens.
-                    num_prompt_tokens_iter += (
-                        scheduled_seq_group.token_chunk_size)
-
+                    # TODO: Re-implement token counting logic for prefill phase
                     # If the seq_group just finished the prefill state
                     # get TTFT.
                     if not seq_group.is_prefill():
                         latency = seq_group.get_last_token_latency()
                         time_to_first_tokens_iter.append(latency)
-
-                        # One generation token per finished prefill.
-                        num_generation_tokens_from_prefill_groups += (
-                            seq_group.num_seqs())
                 else:
                     # TPOTs.
                     latency = seq_group.get_last_token_latency()
                     time_per_output_tokens_iter.append(latency)
-                    if seq_group.state.current_step == 0:
-                        # For async_output_proc, the do_log_stats()
-                        # is called following init_multi_step(), which
-                        # sets the current_step to zero.
-                        actual_num_batched_tokens +=\
-                            seq_group.state.num_steps - 1
-                    else:
-                        actual_num_batched_tokens +=\
-                            seq_group.state.current_step - 1
+                    # TODO: Re-implement token counting adjustments for multi-step
 
                 # Because of chunked prefill, we can have a single sequence
                 # group that does multiple prompt_runs. To prevent logging
@@ -1806,17 +1791,11 @@ class LLMEngine:
                         for seq in seq_group.get_finished_seqs()
                     ])
 
-            # Number of generation tokens.
-            #   num_batched_tokens equals the number of prompt_tokens plus the
-            #   number of decode_tokens in a single iteration. So,
-            #   num_generation_tokens = num_batched_tokens - num_prompt_tokens
-            #   + num_generation_tokens_from_prefill_groups (since we generate
-            #   one token on prefills on iters where the prefill finishes).
-            num_generation_tokens_iter = (
-                actual_num_batched_tokens - num_prompt_tokens_iter +
-                num_generation_tokens_from_prefill_groups)
-            num_tokens_iter = (num_generation_tokens_iter +
-                               num_prompt_tokens_iter)
+            # TODO: Re-implement token counting calculations
+            # Temporarily set to 0 - needs proper implementation
+            num_prompt_tokens_iter = 0
+            num_generation_tokens_iter = 0
+            num_tokens_iter = 0
         # Spec decode, if enabled, emits specialized metrics from the worker in
         # sampler output.
         if model_output and isinstance(model_output[0], SamplerOutput) and (
